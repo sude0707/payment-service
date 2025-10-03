@@ -11,5 +11,10 @@ public record SipayProperties(
         @NotBlank String appKey,
         @NotBlank String appSecret,
         @NotBlank String merchantId,
-        @NotBlank String tokenUrl
+        @NotBlank String tokenUrl,
+        @NotBlank String paymentUrl,
+        @NotBlank String testCcNumber,
+        @NotBlank String testExpiryMonth,
+        @NotBlank String testExpiryYear,
+        @NotBlank String testCvv
 ) {}

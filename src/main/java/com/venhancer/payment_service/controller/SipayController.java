@@ -32,8 +32,7 @@ public class SipayController {
     @PostMapping("/3d")
     public ResponseEntity<?> pay(@Valid @RequestBody PaymentRequest request)
     {
-        paymentService.makePayment(request);
-        return new ResponseEntity<>(HttpStatus.OK);
+        return ResponseEntity.ok(paymentService.makePayment(request));
     }
 
 }
