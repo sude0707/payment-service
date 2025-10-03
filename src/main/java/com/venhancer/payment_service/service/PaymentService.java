@@ -4,7 +4,6 @@ import com.venhancer.payment_service.config.SipayProperties;
 import com.venhancer.payment_service.dto.PaymentRequest;
 import com.venhancer.payment_service.utils.HashGenerator;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;

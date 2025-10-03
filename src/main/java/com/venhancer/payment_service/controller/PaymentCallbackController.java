@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/payment")
 public class PaymentCallbackController {
 
-    @PostMapping("/success")
+    @GetMapping("/success")
     public ResponseEntity<?> handleSuccess(
             @RequestParam("sipay_status") int status,
             @RequestParam("order_no") String orderId,
@@ -19,7 +19,7 @@ public class PaymentCallbackController {
         return ResponseEntity.ok("Payment success callback handled");
     }
 
-    @PostMapping("/reject")
+    @GetMapping("/reject")
     public ResponseEntity<?> handleReject(
             @RequestParam("sipay_status") int status,
             @RequestParam("order_no") String orderId,
