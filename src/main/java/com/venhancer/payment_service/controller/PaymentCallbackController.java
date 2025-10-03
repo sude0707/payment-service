@@ -1,5 +1,7 @@
 package com.venhancer.payment_service.controller;
 
+import com.venhancer.payment_service.dto.PaymentReject;
+import com.venhancer.payment_service.dto.PaymentSuccess;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -8,25 +10,14 @@ import org.springframework.web.bind.annotation.*;
 public class PaymentCallbackController {
 
     @GetMapping("/success")
-    public ResponseEntity<?> handleSuccess(
-            @RequestParam("sipay_status") int status,
-            @RequestParam("order_no") String orderId,
-            @RequestParam("invoice_id") String invoiceId
-    ) {
-        if (status == 1) {
-            System.out.printf("✅ SUCCESS payment: orderId=%s, invoiceId=%s%n", orderId, invoiceId);
-        }
+    public ResponseEntity<?> handleSuccess(@ModelAttribute PaymentSuccess paymentSuccess) {
+        System.out.println(paymentSuccess);
         return ResponseEntity.ok("Payment success callback handled");
     }
 
     @GetMapping("/reject")
-    public ResponseEntity<?> handleReject(
-            @RequestParam("sipay_status") int status,
-            @RequestParam("order_no") String orderId,
-            @RequestParam("invoice_id") String invoiceId
-    ) {
-        System.out.printf("❌ REJECT payment: orderId=%s, invoiceId=%s%n", orderId, invoiceId);
-
+    public ResponseEntity<?> handleReject(@ModelAttribute PaymentReject paymentReject) {
+        System.out.println(paymentReject);
         return ResponseEntity.ok("Payment reject callback handled");
     }
 }
