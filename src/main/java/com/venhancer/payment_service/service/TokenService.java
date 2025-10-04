@@ -44,7 +44,6 @@ public class TokenService {
         assert tokenResponse != null;
         String token = tokenResponse.data().token();
 
-        // cache’e dümdüz koy
         Cache cache = cacheManager.getCache("sipayToken");
         if (cache != null) {
             cache.put("SIPAY_TOKEN", token);
