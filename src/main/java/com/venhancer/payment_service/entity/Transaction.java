@@ -3,8 +3,8 @@ package com.venhancer.payment_service.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
@@ -20,10 +20,8 @@ import java.util.UUID;
                 @Index(name = "ix_transactions_invoice", columnList = "invoice_id"),
                 @Index(name = "ix_transactions_status", columnList = "status"),
                 @Index(name = "ix_transactions_user", columnList = "user_id")
-        },
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_transactions_invoice", columnNames = {"invoice_id"})
         }
+
 )
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Transaction {
@@ -56,10 +54,9 @@ public class Transaction {
     @Column(name = "installments_number")
     private Integer installmentsNumber;
 
-    // 🔻 BURASI DEĞİŞTİ: String yerine enum + @Enumerated
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", length = 50)
-    private TxStatus status;
+    @Column(name = "status", length = 50, nullable = false)
+    private TxStatus status; // SUCCESS | REJECTED
 
     @Column(name = "status_code", length = 50)
     private String statusCode;
@@ -79,7 +76,7 @@ public class Transaction {
     @Column(name = "error_message", length = 255)
     private String errorMessage;
 
-    // Kart meta
+    // ---- Kart meta (PAN/CVV TUTMA!) ----
     @Column(name = "card_brand", length = 30)
     private String cardBrand;
 
@@ -92,8 +89,23 @@ public class Transaction {
     @Column(name = "last4", length = 4)
     private String last4;
 
+    @Column(name = "card_holder_name", length = 64)
+    private String cardHolderName;
+
+    @Column(name = "card_exp_month", length = 2)
+    private String cardExpMonth;
+
+    @Column(name = "card_exp_year", length = 4)
+    private String cardExpYear;
+    // ------------------------------------
+
     @Column(name = "customer_ip", length = 64)
     private String customerIp;
+
+    // İstek/yanıt payloadları (jsonb)
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "request_payload", columnDefinition = "jsonb")
+    private Map<String, Object> requestPayload;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "response_payload", columnDefinition = "jsonb")
@@ -106,4 +118,11 @@ public class Transaction {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
+
+    @Column(name = "provider_status_description", length = 256)
+    private String providerStatusDescription;
+
+    @Lob
+    @Column(name = "raw_payload", columnDefinition = "TEXT")
+    private String rawPayload;
 }

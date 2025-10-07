@@ -12,6 +12,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     Optional<Transaction> findByInvoiceId(String invoiceId);
     boolean existsByInvoiceId(String invoiceId);
     List<Transaction> findAllByUser_Id(Long userId);
+    Optional<Transaction> findFirstByInvoiceIdOrderByCreatedAtDesc(String invoiceId);
 
 
 }

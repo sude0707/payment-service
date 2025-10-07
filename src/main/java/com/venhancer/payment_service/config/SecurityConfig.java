@@ -41,17 +41,25 @@ public class SecurityConfig {
 
                 // basit CORS (geliştirmeye açık)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
-                // authorize
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/register", "/api/auth/login",
-                                "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
-                                "/actuator/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/payments/sipay/3d/**").authenticated()
+                        // public uçlar
+                        .requestMatchers(
+                                "/api/auth/**",
+                                "/api/payment/**",                    // <-- callback'ler (success/reject) PUBLIC
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/actuator/**"
+                        ).permitAll()
+
+                        // korumalı uçlar
+                        .requestMatchers(HttpMethod.POST, "/api/invoices/**").authenticated()
+                        .requestMatchers(HttpMethod.GET,  "/api/invoices/**").authenticated()
+                        .requestMatchers("/api/sipay/**").authenticated()     // <-- doğru pattern (payments değil)
+
+                        // diğer her şey
                         .anyRequest().permitAll()
                 )
-
-
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(ex -> ex
