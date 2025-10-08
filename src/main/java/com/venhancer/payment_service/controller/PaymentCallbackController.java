@@ -4,6 +4,7 @@ import com.venhancer.payment_service.entity.Transaction;
 import com.venhancer.payment_service.entity.TxStatus;
 import com.venhancer.payment_service.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -38,11 +39,12 @@ public class PaymentCallbackController {
     private ResponseEntity<String> handle(Map<String,String> qp,
                                           MultiValueMap<String,String> form,
                                           boolean successPath) {
+
         String invoiceId    = first(qp, form, "invoice_id", "invoiceId");
         String sipayStatus  = first(qp, form, "sipay_status", "status");
-        String orderNo      = first(qp, form, "order_no", "orderNo", "sipay_tx_id");
+        String orderNo      = first(qp, form, "order_no", "orderId", "sipay_tx_id");
         String errCode      = first(qp, form, "error_code", "err_code");
-        String errMessage   = first(qp, form, "error_message", "err_msg");
+        String errMessage   = first(qp, form, "error_message", "err_msg", "status_description");
 
         if (invoiceId == null || invoiceId.isBlank()) {
             return html(400, "<h2>Bad Request</h2><p>invoice_id missing</p>");
@@ -60,17 +62,13 @@ public class PaymentCallbackController {
 
         boolean ok = successPath && ("1".equals(sipayStatus) || "SUCCESS".equalsIgnoreCase(sipayStatus));
 
-        // idempotent
-        if (tx.getStatus() == TxStatus.SUCCESS) {
+        if (tx.getStatus() == TxStatus.SUCCESS && ok) {
             return html(200, "<h2>Payment Success (idempotent)</h2><p>invoice_id="+invoiceId+"</p>");
         }
-
         tx.setSipayTransactionId(orderNo);
-        tx.setStatus(ok ? TxStatus.SUCCESS : TxStatus.REJECTED);
         tx.setStatusCode(sipayStatus);
         tx.setProviderStatusDescription(ok ? "Payment Successfully Completed" : "Payment Failed");
 
-        // ham payload string
         String raw = "query=" + (qp==null? "{}" : qp.toString());
         if (form != null && !form.isEmpty()) {
             raw += " | form=" + form.toSingleValueMap().toString();
@@ -80,11 +78,32 @@ public class PaymentCallbackController {
         tx.setErrorCode(ok ? null : errCode);
         tx.setErrorMessage(ok ? null : errMessage);
 
-        transactionRepository.save(tx);
+        TxStatus old = tx.getStatus();
+        if (ok) {
+            tx.setStatus(TxStatus.SUCCESS);
+        } else {
+            tx.setStatus(TxStatus.FAILED);
+        }
+
+        boolean savedWithStatus = true;
+        try {
+            transactionRepository.save(tx);
+        } catch (DataIntegrityViolationException ex) {
+            savedWithStatus = false;
+            tx.setStatus(old); // örn. PENDING kalır
+            try {
+                transactionRepository.save(tx);
+            } catch (Exception ignored) {
+            }
+        } catch (Exception ex) {
+        }
+
+        String note = savedWithStatus ? "" :
+                "<p style='color:#777'>Not: DB status alanı kısıtından dolayı sadece ek bilgiler güncellendi.</p>";
 
         return ok
-                ? html(200, "<h2>Payment Success</h2><p>invoice_id="+invoiceId+"</p>")
-                : html(200, "<h2>Payment Failed</h2><p>invoice_id="+invoiceId+"</p>");
+                ? html(200, "<h2>Payment Success</h2><p>invoice_id="+invoiceId+"</p>"+note)
+                : html(200, "<h2>Payment Failed</h2><p>invoice_id="+invoiceId+"</p>"+note);
     }
 
     private static String first(Map<String,String> qp, MultiValueMap<String,String> form, String... keys) {

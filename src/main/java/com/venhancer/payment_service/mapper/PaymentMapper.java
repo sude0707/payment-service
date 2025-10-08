@@ -16,7 +16,7 @@ public class PaymentMapper {
         return Transaction.builder()
                 .invoiceId(success.invoice_id())
                 .orderId(success.order_id())
-                .status(TxStatus.CAPTURED) // veya TxStatus.AUTHORIZED, durumuna göre
+                .status(TxStatus.FAILED) // veya TxStatus.AUTHORIZED, durumuna göre
                 .statusCode(success.status_code())
                 .statusDetail(success.status_description())
                 .mdStatus(parseMdStatus(success.md_status()))
@@ -71,5 +71,6 @@ public class PaymentMapper {
         } catch (NumberFormatException e) {
             return null;
         }
+
     }
 }

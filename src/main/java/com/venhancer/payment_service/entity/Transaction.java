@@ -21,7 +21,6 @@ import java.util.UUID;
                 @Index(name = "ix_transactions_status", columnList = "status"),
                 @Index(name = "ix_transactions_user", columnList = "user_id")
         }
-
 )
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Transaction {
@@ -54,10 +53,6 @@ public class Transaction {
     @Column(name = "installments_number")
     private Integer installmentsNumber;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", length = 50, nullable = false)
-    private TxStatus status; // SUCCESS | REJECTED
-
     @Column(name = "status_code", length = 50)
     private String statusCode;
 
@@ -76,7 +71,6 @@ public class Transaction {
     @Column(name = "error_message", length = 255)
     private String errorMessage;
 
-    // ---- Kart meta (PAN/CVV TUTMA!) ----
     @Column(name = "card_brand", length = 30)
     private String cardBrand;
 
@@ -102,7 +96,6 @@ public class Transaction {
     @Column(name = "customer_ip", length = 64)
     private String customerIp;
 
-    // İstek/yanıt payloadları (jsonb)
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "request_payload", columnDefinition = "jsonb")
     private Map<String, Object> requestPayload;
@@ -125,4 +118,33 @@ public class Transaction {
     @Lob
     @Column(name = "raw_payload", columnDefinition = "TEXT")
     private String rawPayload;
+
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, columnDefinition = "varchar(50)")
+    private TxStatus status;
+
+
+    @PrePersist
+    void prePersist() {
+        if (status == null) {
+            status = TxStatus.PENDING; // default
+        }
+    }
+
+    public void markSuccess(String orderId, String sipayTxId, String providerDesc) {
+        this.status = TxStatus.SUCCESS;
+        this.orderId = orderId;
+        this.sipayTransactionId = sipayTxId;
+        this.providerStatusDescription = providerDesc;
+        this.errorCode = null;
+        this.errorMessage = null;
+    }
+
+    public void markFailed(String errorCode, String errorMessage, String providerDesc) {
+        this.status = TxStatus.FAILED;
+        this.errorCode = errorCode;
+        this.errorMessage = errorMessage;
+        this.providerStatusDescription = providerDesc;
+    }
 }

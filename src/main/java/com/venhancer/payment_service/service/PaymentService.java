@@ -96,8 +96,8 @@ public class PaymentService {
         form.add("invoice_id", invoiceId);
         form.add("total", totalStr);
         form.add("items", itemsJson);
-        form.add("return_url", "https://unemulsified-uncollapsible-talon.ngrok-free.dev/api/payment/success");
-        form.add("cancel_url", "https://unemulsified-uncollapsible-talon.ngrok-free.dev/api/payment/reject");
+        form.add("return_url", "http://localhost:8080/api/payment/success");
+        form.add("cancel_url", "http://localhost:8080/api/payment/reject");
         form.add("hash_key", hashKey);
 
         String html = restClient.post()

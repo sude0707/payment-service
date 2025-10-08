@@ -24,10 +24,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 @Configuration
+@EnableWebSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtAuthFilter jwtAuthFilter;
+    private final JwtAuthFilter jwtAuthFilter;               // senin mevcut filtresin
     private final AppUserDetailsService uds;
 
     @Bean
@@ -41,11 +42,14 @@ public class SecurityConfig {
 
                 // basit CORS (geliştirmeye açık)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 .authorizeHttpRequests(auth -> auth
-                        // public uçlar
+                        // PUBLIC uçlar (3D callback’ler burada JWT gelmez)
                         .requestMatchers(
                                 "/api/auth/**",
-                                "/api/payment/**",                    // <-- callback'ler (success/reject) PUBLIC
+                                "/api/payment/success",
+                                "/api/payment/reject",
+                                "/api/payment/fail",        // bazı sanal poslar fail kullanıyor
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -55,24 +59,25 @@ public class SecurityConfig {
                         // korumalı uçlar
                         .requestMatchers(HttpMethod.POST, "/api/invoices/**").authenticated()
                         .requestMatchers(HttpMethod.GET,  "/api/invoices/**").authenticated()
-                        .requestMatchers("/api/sipay/**").authenticated()     // <-- doğru pattern (payments değil)
+                        .requestMatchers("/api/sipay/**").authenticated()  // kendi internal Sipay uçların
 
-                        // diğer her şey
+                        // diğer her şey (geliştirme kolaylığı için açık bırakıldı)
                         .anyRequest().permitAll()
                 )
+
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                .exceptionHandling(ex -> ex
-                .authenticationEntryPoint((rq, rs, e) -> {
-                    e.printStackTrace();
-                    rs.sendError(HttpServletResponse.SC_UNAUTHORIZED); // 401
-                })
-                .accessDeniedHandler((rq, rs, e) -> {
-                    e.printStackTrace();
-                    rs.sendError(HttpServletResponse.SC_FORBIDDEN); // 403
-                })
-        );
 
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((rq, rs, e) -> {
+                            e.printStackTrace();
+                            rs.sendError(HttpServletResponse.SC_UNAUTHORIZED); // 401
+                        })
+                        .accessDeniedHandler((rq, rs, e) -> {
+                            e.printStackTrace();
+                            rs.sendError(HttpServletResponse.SC_FORBIDDEN); // 403
+                        })
+                );
 
         return http.build();
     }

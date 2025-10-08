@@ -1,37 +1,40 @@
+version: "3.9"
+
 services:
   db:
     image: postgres:16
     container_name: payment-db
     restart: unless-stopped
     ports:
-      - "5433:5432"           # host:5433 → container:5432
+      - "5433:5432"              # Host -> Container
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: "postgres"
+      POSTGRES_PASSWORD: postgres
       POSTGRES_DB: paymentdb
     volumes:
       - db_data:/var/lib/postgresql/data
+      # İstersen ilk kurulumda constraint fix için init SQL de ekleyebiliriz:
+      # - ./db/init:/docker-entrypoint-initdb.d
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
 
   app:
     build: .
-    container_name: payment_service
+    container_name: payment-service
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: docker
       POSTGRES_URL: jdbc:postgresql://db:5432/paymentdb
-      POSTGRES_USER: postgres              # ← düzeltildi
-      POSTGRES_PASSWORD: "postgres"
-      POSTGRES_DB: paymentdb               # opsiyonel
-      JWT_SECRET: changeme-super-random    # prod’da gerçek gizli tut
-    depends_on:
-      db:
-        condition: service_healthy
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      JWT_SECRET: changeme-super-random
 
 volumes:
   db_data:

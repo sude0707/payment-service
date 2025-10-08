@@ -33,9 +33,19 @@ public class SipayController {
     @PostMapping("/3d/charge")
     public ResponseEntity<?> payWithInvoice(
             @AuthenticationPrincipal AppUser me,
-            @RequestParam String invoiceId,
-            @Valid @RequestBody PaymentRequest request
+            @RequestParam(required = false) String invoiceId,  // <-- opsiyonel
+            @RequestBody PaymentRequest request
     ) {
-        return ResponseEntity.ok(paymentService.makePayment(me, invoiceId, request));
+        if (me == null) {
+            return ResponseEntity.status(401).body("Unauthorized: missing/invalid token");
+        }
+        try {
+            return ResponseEntity.ok(paymentService.makePayment(me, invoiceId, request));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body("Sipay 3D charge failed: " + e.getMessage());
+        }
     }
+
 }
+
